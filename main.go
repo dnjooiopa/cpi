@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/jpeg"
+	"image/png"
 	"os"
 	"path/filepath"
 	"slices"
@@ -65,7 +66,7 @@ func main() {
 	os.WriteFile(outputFilename, b, 0644)
 }
 
-var supportedExtensions = []string{".jpg", ".jpeg"}
+var supportedExtensions = []string{".jpg", ".jpeg", ".png"}
 
 func parseSizeBytes(s string) (int64, error) {
 	size, err := strconv.ParseInt(strings.TrimSuffix(s, "MB"), 10, 64)
@@ -101,7 +102,12 @@ func compressImage(filename string, maxSizeBytes int) ([]byte, error) {
 	}
 	defer f.Close()
 
-	img, _, err := image.Decode(f)
+	var img image.Image
+	if strings.HasSuffix(filename, ".png") {
+		img, err = png.Decode(f)
+	} else {
+		img, _, err = image.Decode(f)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -110,6 +116,10 @@ func compressImage(filename string, maxSizeBytes int) ([]byte, error) {
 	quality := 100
 
 	for {
+		if quality <= 0 {
+			return nil, fmt.Errorf("something went wrong")
+		}
+
 		buf.Reset()
 
 		err = jpeg.Encode(buf, img, &jpeg.Options{Quality: quality})

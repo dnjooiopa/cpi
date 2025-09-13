@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/adrium/goheif"
 )
 
 func main() {
@@ -66,7 +68,7 @@ func main() {
 	os.WriteFile(outputFilename, b, 0644)
 }
 
-var supportedExtensions = []string{".jpg", ".jpeg", ".png"}
+var supportedExtensions = []string{".jpg", ".jpeg", ".png", ".heic"}
 
 func parseSizeBytes(s string) (int64, error) {
 	size, err := strconv.ParseInt(strings.TrimSuffix(s, "MB"), 10, 64)
@@ -105,6 +107,8 @@ func compressImage(filename string, maxSizeBytes int) ([]byte, error) {
 	var img image.Image
 	if strings.HasSuffix(filename, ".png") {
 		img, err = png.Decode(f)
+	} else if strings.HasSuffix(filename, ".heic") {
+		img, err = convertHeicToJpeg(filename)
 	} else {
 		img, _, err = image.Decode(f)
 	}
@@ -133,4 +137,19 @@ func compressImage(filename string, maxSizeBytes int) ([]byte, error) {
 
 		quality -= 5
 	}
+}
+
+func convertHeicToJpeg(filename string) (image.Image, error) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	img, err := goheif.Decode(file)
+	if err != nil {
+		return nil, err
+	}
+
+	return img, nil
 }
